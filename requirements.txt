@@ -1,0 +1,5 @@
+tuya-connector-python
+gspread
+requests
+google-auth
+python-dotenv

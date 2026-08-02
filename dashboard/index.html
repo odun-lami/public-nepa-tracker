@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Up NEPA?</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #F9F3E7;
+      --surface: #FFFFFF;
+      --surface-2: #F0E9D6;
+      --border: rgba(0,0,0,0.08);
+      --text-1: #1A1714;
+      --text-2: #8A7B63;
+      --text-3: #C4B89E;
+      --accent: #F6F95F;
+      --accent-2: #59AD79;
+      --accent-3: #F95128;
+      --blue-jeans: #384E86;
+      --crisp-blue: #8EDDF9;
+      --bar-primary: #384E86;
+      --bar-dim: rgba(56,78,134,0.2);
+      --status-bg: #F6F95F;
+      --status-text: #1A1714;
+      --hero-accent: #1A1714;
+      --shadow: 0 1px 3px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.04);
+      --radius: 18px;
+    }
+    body.state-off {
+      --bg: #2A3A6B;
+      --surface: #384E86;
+      --surface-2: #2A3A6B;
+      --border: rgba(255,255,255,0.1);
+      --text-1: #F9F3E7;
+      --text-2: rgba(249,243,231,0.55);
+      --text-3: rgba(249,243,231,0.25);
+      --bar-primary: #8EDDF9;
+      --bar-dim: rgba(142,221,249,0.2);
+      --status-bg: #8EDDF9;
+      --status-text: #1A1714;
+      --hero-accent: #F9F3E7;
+      --shadow: 0 1px 4px rgba(0,0,0,0.2), 0 4px 16px rgba(0,0,0,0.15);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Syne', sans-serif;
+      background-color: var(--bg);
+      color: var(--text-1);
+      min-height: 100vh;
+      transition: background-color 1.5s ease, color 0.7s ease;
+      overflow-x: hidden;
+    }
+
+    .container { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 32px 0 0;
+    }
+    .logo {
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: var(--text-1);
+      transition: color 0.7s ease;
+    }
+    .logo em { font-style: normal; color: var(--text-2); transition: color 0.7s ease; }
+    .header-meta {
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: var(--text-2);
+      text-align: right;
+      line-height: 1.7;
+      transition: color 0.7s ease;
+    }
+
+    .hero { padding: 52px 0 44px; }
+    .status-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--status-bg);
+      color: var(--status-text);
+      border-radius: 100px;
+      padding: 7px 16px 7px 12px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      margin-bottom: 22px;
+      transition: background 1.5s ease;
+    }
+    .live-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--status-text);
+      opacity: 0.6;
+    }
+    .live-dot.on { animation: blink 2.2s infinite; }
+    @keyframes blink { 0%,100%{opacity:0.6} 50%{opacity:0.15} }
+
+    .hero-display {
+      font-family: 'Instrument Serif', serif;
+      font-size: clamp(3.2rem, 11vw, 7.5rem);
+      line-height: 0.93;
+      letter-spacing: -0.03em;
+      color: var(--text-1);
+      margin-bottom: 16px;
+      transition: color 0.7s ease;
+    }
+    .hero-display .ital { font-style: italic; }
+    .hero-sub {
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--text-2);
+      transition: color 0.7s ease;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    @media (max-width: 680px) { .stats-grid { grid-template-columns: repeat(2,1fr); } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 20px 20px;
+      box-shadow: var(--shadow);
+      transition: background 1.5s ease, border-color 0.8s ease, box-shadow 0.7s ease;
+    }
+    .card-label {
+      font-size: 0.63rem;
+      font-weight: 700;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--text-2);
+      margin-bottom: 10px;
+      transition: color 0.7s ease;
+    }
+    .card-value {
+      font-family: 'Instrument Serif', serif;
+      font-size: 2.3rem;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: var(--text-1);
+      transition: color 0.7s ease;
+    }
+    .card-value .unit {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 400;
+      color: var(--text-2);
+      transition: color 0.7s ease;
+    }
+    .card-note {
+      display: inline-block;
+      font-size: 0.67rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 100px;
+      margin-top: 9px;
+    }
+    .note-green { background: rgba(89,173,121,0.14); color: #3a9160; }
+    .note-red   { background: rgba(249,81,40,0.12);  color: #c73b1e; }
+    .note-blue  { background: rgba(56,78,134,0.12);  color: #384E86; }
+    .note-dim   { background: var(--surface-2); color: var(--text-2); transition: background 1.5s ease, color 0.7s ease; }
+    body.state-off .note-green { color: #59AD79; }
+    body.state-off .note-blue  { background: rgba(142,221,249,0.15); color: #8EDDF9; }
+    body.state-off .note-red   { color: #F95128; }
+
+    .charts-row {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    @media (max-width: 700px) { .charts-row { grid-template-columns: 1fr; } }
+    .chart-card { padding: 24px; }
+
+    .hour-card { padding: 24px; margin-bottom: 10px; }
+    .hour-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .hour-insight {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text-2);
+      transition: color 0.7s ease;
+    }
+    .hour-insight strong { color: var(--text-1); transition: color 0.7s ease; }
+    .hour-track {
+      display: grid;
+      grid-template-columns: repeat(24, 1fr);
+      gap: 3px;
+      align-items: flex-end;
+      height: 70px;
+    }
+    .hour-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      height: 100%;
+      gap: 5px;
+    }
+    .hour-fill {
+      width: 100%;
+      border-radius: 3px 3px 0 0;
+      background: var(--bar-primary);
+      min-height: 3px;
+      transition: background 1.5s ease;
+    }
+    .hour-tick {
+      font-size: 0.46rem;
+      font-weight: 600;
+      color: var(--text-3);
+      transition: color 0.7s ease;
+    }
+    @media (max-width: 560px) { .hour-tick { display: none; } }
+
+    .events-card { padding: 24px; margin-bottom: 48px; }
+    .events-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .events-count { font-size: 0.7rem; font-weight: 600; color: var(--text-2); transition: color 0.7s ease; }
+    .event-row {
+      display: grid;
+      grid-template-columns: 8px 1fr auto auto;
+      align-items: center;
+      gap: 14px;
+      padding: 13px 0;
+      border-bottom: 1px solid var(--border);
+      transition: border-color 0.8s ease;
+    }
+    .event-row:last-child { border-bottom: none; }
+    .event-pip { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .pip-on  { background: #F6F95F; outline: 1.5px solid rgba(0,0,0,0.12); }
+    .pip-off { background: #8EDDF9; outline: 1.5px solid rgba(0,0,0,0.1); }
+    .event-label { font-size: 0.8rem; font-weight: 600; color: var(--text-1); transition: color 0.7s ease; }
+    .event-time  { font-size: 0.72rem; color: var(--text-2); transition: color 0.7s ease; }
+    .event-dur   { font-size: 0.72rem; color: var(--text-2); text-align: right; transition: color 0.7s ease; }
+    .event-dur strong { color: var(--text-1); font-weight: 600; transition: color 0.7s ease; }
+
+    /* ---- Electricity spend (private) ---- */
+    .spend-card { padding: 24px; margin-bottom: 10px; position: relative; overflow: hidden; }
+    .spend-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 18px; gap: 10px; flex-wrap: wrap;
+    }
+    .spend-lockpill {
+      font-size: 0.63rem; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--text-2); transition: color 0.7s ease;
+    }
+    .spend-actions { display: flex; gap: 8px; align-items: center; }
+    .spend-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    @media (max-width: 680px) { .spend-grid { grid-template-columns: repeat(2,1fr); } }
+    .spend-sub {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px;
+      padding: 18px 18px 16px; transition: background 1.5s ease, border-color 0.8s ease;
+    }
+    .spend-sub .card-value { font-size: 1.9rem; }
+    .spend-narr {
+      margin-top: 18px; font-size: 0.84rem; line-height: 1.6; font-weight: 500;
+      color: var(--text-2); transition: color 0.7s ease;
+    }
+    .spend-narr strong { color: var(--text-1); font-weight: 700; transition: color 0.7s ease; }
+    .spend-recent { margin-top: 16px; }
+    .spend-recent-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 9px 0; border-bottom: 1px solid var(--border);
+      font-size: 0.76rem; color: var(--text-2);
+      transition: border-color 0.8s ease, color 0.7s ease;
+    }
+    .spend-recent-row:last-child { border-bottom: none; }
+    .spend-recent-row strong { color: var(--text-1); font-weight: 600; transition: color 0.7s ease; }
+    .spend-empty { font-size: 0.85rem; color: var(--text-2); padding: 8px 0 4px; line-height: 1.5; }
+
+    .spend-card.locked .spend-grid {
+      filter: blur(8px); opacity: 0.55; pointer-events: none; user-select: none;
+    }
+    .lock-overlay {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 7px; text-align: center; padding: 20px;
+    }
+    .lock-glyph { font-size: 1.4rem; opacity: 0.85; }
+    .lock-title {
+      font-family: 'Instrument Serif', serif; font-size: 1.5rem; letter-spacing: -0.01em;
+      color: var(--text-1); transition: color 0.7s ease;
+    }
+    .lock-sub {
+      font-size: 0.76rem; font-weight: 500; color: var(--text-2); margin-bottom: 6px;
+      transition: color 0.7s ease;
+    }
+    .pin-row { display: flex; gap: 8px; align-items: center; }
+    .pin-input {
+      width: 118px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text-1); font-family: 'Syne', sans-serif;
+      font-size: 0.95rem; font-weight: 600; letter-spacing: 0.2em; text-align: center; outline: none;
+      transition: background 1.5s ease, border-color 0.8s ease, color 0.7s ease;
+    }
+    .pin-input:focus { border-color: var(--text-2); }
+    .pin-err { font-size: 0.72rem; font-weight: 600; color: #c73b1e; min-height: 1em; }
+    body.state-off .pin-err { color: #F95128; }
+
+    .btn {
+      font-family: 'Syne', sans-serif; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.01em;
+      padding: 9px 16px; border-radius: 100px; border: none; cursor: pointer;
+      background: var(--text-1); color: var(--surface);
+      transition: background 1.5s ease, color 0.7s ease, opacity 0.2s ease;
+    }
+    .btn:hover { opacity: 0.88; }
+    .btn:disabled { opacity: 0.5; cursor: default; }
+    .btn-ghost {
+      font-family: 'Syne', sans-serif; font-size: 0.76rem; font-weight: 600;
+      padding: 9px 12px; border-radius: 100px; border: 1px solid var(--border);
+      background: transparent; color: var(--text-2); cursor: pointer;
+      transition: border-color 0.8s ease, color 0.7s ease;
+    }
+    .btn-ghost:hover { color: var(--text-1); }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(26,23,20,0.55);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+      z-index: 50; backdrop-filter: blur(3px);
+    }
+    body.state-off .modal-backdrop { background: rgba(10,16,40,0.6); }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 26px 24px 22px; width: 100%; max-width: 360px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    }
+    .modal-title {
+      font-family: 'Instrument Serif', serif; font-size: 1.7rem; letter-spacing: -0.02em;
+      color: var(--text-1); margin-bottom: 12px;
+    }
+    .modal-label {
+      display: block; font-size: 0.63rem; font-weight: 700; letter-spacing: 0.13em;
+      text-transform: uppercase; color: var(--text-2); margin: 14px 0 7px;
+    }
+    .modal-input {
+      width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text-1); font-family: 'Syne', sans-serif;
+      font-size: 0.95rem; font-weight: 600; outline: none;
+    }
+    .modal-input:focus { border-color: var(--text-2); }
+    .modal-units { margin-top: 10px; font-size: 0.78rem; font-weight: 600; color: var(--text-2); }
+    .modal-err { margin-top: 10px; font-size: 0.74rem; font-weight: 600; color: #c73b1e; min-height: 1em; }
+    body.state-off .modal-err { color: #F95128; }
+    .modal-btns { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+
+    footer {
+      text-align: center;
+      padding: 0 0 36px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--text-3);
+      letter-spacing: 0.04em;
+      transition: color 0.7s ease;
+    }
+    footer span { color: var(--text-2); transition: color 0.7s ease; }
+
+    .loading {
+      min-height: 80vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      color: var(--text-2);
+      font-size: 0.88rem;
+      font-weight: 500;
+    }
+    .spinner {
+      width: 26px; height: 26px;
+      border: 2px solid var(--border);
+      border-top-color: var(--text-2);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      transition: border-color 0.7s ease;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+<div class="container" id="app">
+  <div class="loading">
+    <div class="spinner"></div>
+    <div>Checking the light situation…</div>
+  </div>
+</div>
+<script>
+/* ─────────────────────────────────────────────────────────────
+   CONFIG — edit these six lines, then deploy. Nothing else to touch.
+   ───────────────────────────────────────────────────────────── */
+const CONFIG = {
+  // Published Google Sheet CSV (Sheet → File → Share → Publish to web → CSV):
+  CSV_URL:  'PASTE_YOUR_PUBLISHED_CSV_URL_HERE',
+  // Apps Script web-app /exec URL (Deploy → New deployment → Web app):
+  EXEC_URL: 'PASTE_YOUR_APPS_SCRIPT_EXEC_URL_HERE',
+  BRAND:    'Up NEPA?',        // shown top-left + browser tab
+  LOCATION: 'Lagos, Nigeria',  // shown top-right
+  CURRENCY: '₦',               // currency symbol for the spend section
+  TARIFF:   67.5,              // fallback price per unit (server value wins)
+  REF_TOPUP: 30000,            // used for the "a top-up lasts ~N days" projection
+};
+
+const CSV  = CONFIG.CSV_URL;
+const EXEC = CONFIG.EXEC_URL;
+const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+try { document.title = CONFIG.BRAND; } catch(e) {}
+
+const state = { pin: null, purchases: null, tariff: CONFIG.TARIFF, power: null };
+try { const p = sessionStorage.getItem('np_pin'); if (p) state.pin = p; } catch(e) {}
+
+function parseCSVLine(line) {
+  const out=[]; let cur='', inQ=false;
+  for(const ch of line){
+    if(ch==='"'){inQ=!inQ;}
+    else if(ch===','&&!inQ){out.push(cur.trim());cur='';}
+    else cur+=ch;
+  }
+  out.push(cur.trim()); return out;
+}
+function parseCSV(text) {
+  return text.trim().split('\n').slice(1).map(l=>{
+    const c=parseCSVLine(l);
+    const ts=c[0]?.replace(/"/g,'').trim();
+    const ev=c[1]?.replace(/"/g,'').trim();
+    const dur=parseFloat(c[3])||0;
+    if(!ts||!ev) return null;
+    const date=new Date(ts);
+    return isNaN(date.getTime())?null:{event:ev,duration:dur,date};
+  }).filter(Boolean).sort((a,b)=>a.date-b.date);
+}
+
+const dKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const fmt12=h=>`${h%12||12}${h>=12?'pm':'am'}`;
+const fmtMins=m=>{const h=Math.floor(m/60),mm=Math.round(m%60);return h===0?`${mm}m`:mm===0?`${h}h`:`${h}h ${mm}m`;};
+const fmtTime=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' · '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+
+function compute(rows) {
+  const now=new Date();
+  const last=rows[rows.length-1];
+  const isOn=last?.event==='ON';
+  const sinceMins=last?(now-last.date)/60000:0;
+
+  const daily={};
+  for(const r of rows){
+    if(r.event==='OFF'){const k=dKey(r.date);daily[k]=(daily[k]||0)+r.duration;}
+  }
+  const tk=dKey(now);
+  if(isOn) daily[tk]=(daily[tk]||0)+sinceMins;
+
+  const todayMins=daily[tk]||0;
+  const dow=now.getDay(), md=dow===0?-6:1-dow;
+  const mon=new Date(now); mon.setDate(now.getDate()+md); mon.setHours(0,0,0,0);
+  const ms=new Date(now.getFullYear(),now.getMonth(),1);
+  let wk=0,mo=0;
+  for(const [k,v] of Object.entries(daily)){const d=new Date(k);if(d>=mon)wk+=v;if(d>=ms)mo+=v;}
+  const vals=Object.values(daily).filter(v=>v>0);
+  const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0;
+
+  const last7=Array.from({length:7},(_,i)=>{
+    const d=new Date(now); d.setDate(now.getDate()-(6-i)); d.setHours(0,0,0,0);
+    return{label:i===6?'Today':DAYS[d.getDay()],mins:daily[dKey(d)]||0};
+  });
+
+  const dt=Array(7).fill(0),dc=Array(7).fill(0);
+  for(const [k,v] of Object.entries(daily)){const d=new Date(k);dt[d.getDay()]+=v;dc[d.getDay()]++;}
+  const dowAvg=dt.map((t,i)=>dc[i]?t/dc[i]:0);
+  const bestDow=dowAvg.indexOf(Math.max(...dowAvg));
+
+  const hm=Array(24).fill(0);
+  const dist=(s,e)=>{let c=new Date(s);while(c<e){const n=new Date(c);n.setMinutes(0,0,0);n.setHours(c.getHours()+1);const se=n<e?n:e;hm[c.getHours()]+=(se-c)/60000;c=se;}};
+  for(const r of rows){if(r.event==='OFF'&&r.duration>0)dist(new Date(r.date.getTime()-r.duration*60000),r.date);}
+  if(isOn&&last)dist(last.date,now);
+  const peakH=hm.indexOf(Math.max(...hm,0.1));
+
+  return{isOn,sinceMins,last,rows,todayMins,weekMins:wk,monthMins:mo,avgMins:avg,last7,dowAvg,bestDow,hourMins:hm,peakH,daily};
+}
+
+/* ---------- Spend / purchases ---------- */
+async function fetchPurchases(pin){
+  try{
+    const r=await fetch(EXEC+'?pin='+encodeURIComponent(pin)+'&t='+Date.now());
+    return await r.json();
+  }catch(e){ return {ok:false,error:'network'}; }
+}
+
+async function submitPurchase(date, amount){
+  const before=(state.purchases||[]).length;
+  try{
+    // no-cors + string body avoids a CORS preflight; the write still runs server-side.
+    await fetch(EXEC,{method:'POST',mode:'no-cors',body:JSON.stringify({pin:state.pin,date,amount})});
+  }catch(e){ /* request still dispatched */ }
+  await new Promise(r=>setTimeout(r,700));
+  const data=await fetchPurchases(state.pin);   // GET is the source of truth for confirmation
+  if(data&&data.ok&&data.purchases.length>before){
+    state.purchases=data.purchases;
+    if(data.tariff) state.tariff=data.tariff;
+    return {ok:true};
+  }
+  return {ok:false};
+}
+
+// Tolerant date parsing — handles ISO, dd/mm/yyyy, dd-mm-yyyy, and native fallbacks.
+function parseDate(v){
+  if(v instanceof Date) return isNaN(v)?null:v;
+  if(v==null) return null;
+  const s=String(v).trim();
+  if(!s) return null;
+  let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);                 // ISO yyyy-mm-dd
+  if(m) return new Date(+m[1], +m[2]-1, +m[3], 12, 0, 0);
+  m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);      // d/m/y or m/d/y
+  if(m){
+    let a=+m[1], b=+m[2], y=+m[3]; if(y<100) y+=2000;
+    let day=a, mon=b;                                            // default day-first (NG)
+    if(b>12 && a<=12){ day=b; mon=a; }                          // looks like month-first
+    return new Date(y, mon-1, day, 12, 0, 0);
+  }
+  const d=new Date(s);                                           // last resort
+  return isNaN(d)?null:d;
+}
+
+function computeSpend(){
+  const purchases=(state.purchases||[]).slice().sort((a,b)=>{
+    const da=parseDate(a.date), db=parseDate(b.date);
+    if(!da&&!db) return 0; if(!da) return 1; if(!db) return -1;
+    return da-db;
+  });
+  const tariff=state.tariff||CONFIG.TARIFF;
+  const daily=(state.power&&state.power.daily)||{};
+  const now=new Date();
+  const pDate=p=>parseDate(p.date);
+  const unitsOf=p=>p.units||p.amount/tariff;
+  const minsBetween=(from,to)=>{let m=0;for(const k in daily){const d=new Date(k+'T12:00:00');if(d>=from&&d<to)m+=daily[k];}return m;};
+
+  const total=purchases.reduce((a,p)=>a+p.amount,0);
+  const totalUnits=purchases.reduce((a,p)=>a+unitsOf(p),0);
+  const totalPowerMins=Object.values(daily).reduce((a,b)=>a+b,0);
+
+  const d30=new Date(now); d30.setDate(now.getDate()-30);
+  const last30=purchases.filter(p=>{ const d=pDate(p); return d && d>=d30; });
+  const spend30=last30.reduce((a,p)=>a+p.amount,0);
+  const units30=last30.reduce((a,p)=>a+unitsOf(p),0);
+  const powerMins30=minsBetween(d30,new Date(now.getTime()+86400000));
+  const powerHrs30=powerMins30/60;
+  const gridHrsPerDay30=powerHrs30/30;
+
+  const dated=purchases.map(pDate).filter(Boolean).sort((a,b)=>a-b);
+  let spanDays=1, dailyRate=0, rateOk=false;
+  if(dated.length){
+    spanDays=Math.max(1,Math.round((now-dated[0])/86400000));
+    const coveredDays=Math.min(30,Math.max(1,spanDays));
+    dailyRate=spend30/coveredDays;
+    rateOk=dated.length>=2 && spanDays>=3 && dailyRate>0;
+  }
+
+  const costPerGridHr = (spend30>0 && powerHrs30>0.5) ? spend30/powerHrs30 : null;
+  const enoughForDraw = totalPowerMins>1800 && purchases.length>=2; // ≥30h grid logged
+  const avgDrawKw = enoughForDraw ? totalUnits/(totalPowerMins/60) : null;
+  const lastsDays = rateOk ? CONFIG.REF_TOPUP/dailyRate : null;
+
+  return {
+    has:purchases.length>0, count:purchases.length, count30:last30.length,
+    tariff, total, totalUnits, spend30, units30,
+    powerHrs30, gridHrsPerDay30, dailyRate, rateOk, lastsDays,
+    costPerGridHr, avgDrawKw,
+    recent:purchases.slice(-4).reverse()
+  };
+}
+
+function spendHTML(){
+  if(!state.pin){
+    return `
+    <div class="card spend-card locked">
+      <div class="spend-head">
+        <div class="card-label" style="margin-bottom:0">Electricity Spend</div>
+        <div class="spend-lockpill">Private</div>
+      </div>
+      <div class="spend-grid" aria-hidden="true">
+        <div class="spend-sub"><div class="card-label">Spent · 30 days</div><div class="card-value">₦48,500</div></div>
+        <div class="spend-sub"><div class="card-label">Per day</div><div class="card-value">₦1,610</div></div>
+        <div class="spend-sub"><div class="card-label">Per grid-hour</div><div class="card-value">₦138</div></div>
+        <div class="spend-sub"><div class="card-label">Avg draw</div><div class="card-value">0.9<span class="unit">kW</span></div></div>
+      </div>
+      <div class="lock-overlay">
+        <div class="lock-glyph">🔒</div>
+        <div class="lock-title">Spend is private</div>
+        <div class="lock-sub">Enter your PIN to view and log top-ups</div>
+        <div class="pin-row">
+          <input id="pinInput" class="pin-input" inputmode="numeric" maxlength="6" placeholder="PIN" autocomplete="off">
+          <button id="pinBtn" class="btn">Unlock</button>
+        </div>
+        <div id="pinErr" class="pin-err"></div>
+      </div>
+    </div>`;
+  }
+
+  const head=`
+      <div class="spend-head">
+        <div class="card-label" style="margin-bottom:0">Electricity Spend</div>
+        <div class="spend-actions">
+          <button id="addBtn" class="btn">+ Log a top-up</button>
+          <button id="lockBtn" class="btn-ghost">Hide</button>
+        </div>
+      </div>`;
+
+  const s=computeSpend();
+  if(!s.has){
+    return `<div class="card spend-card">${head}<div class="spend-empty">No top-ups logged yet. Tap &ldquo;Log a top-up&rdquo; to add your first one — insights appear here once there's data.</div></div>`;
+  }
+
+  const naira=n=>CONFIG.CURRENCY+Math.round(n).toLocaleString('en-GB');
+  const card=(label,value,note)=>`<div class="spend-sub"><div class="card-label">${label}</div><div class="card-value">${value}</div>${note||''}</div>`;
+
+  const c1=card('Spent · 30 days', naira(s.spend30), `<span class="card-note note-dim">${s.count30} top-up${s.count30===1?'':'s'}</span>`);
+  const c2=s.rateOk
+    ? card('Per day', naira(s.dailyRate), `<span class="card-note note-blue">${CONFIG.CURRENCY}${Math.round(CONFIG.REF_TOPUP/1000)}k ≈ ${Math.round(s.lastsDays)}d</span>`)
+    : card('Per day', '—', `<span class="card-note note-dim">A few more top-ups</span>`);
+  const c3=s.costPerGridHr
+    ? card('Per grid-hour', naira(s.costPerGridHr), `<span class="card-note note-dim">~${s.gridHrsPerDay30.toFixed(1)}h NEPA/day</span>`)
+    : card('Per grid-hour', '—', `<span class="card-note note-dim">No recent top-ups</span>`);
+  const c4=s.avgDrawKw
+    ? card('Avg draw', `${s.avgDrawKw.toFixed(1)}<span class="unit">kW</span>`, `<span class="card-note note-green">while power's on</span>`)
+    : card('Avg draw', '—', `<span class="card-note note-dim">Collecting…</span>`);
+
+  let narr=`Over the last 30 days you've topped up <strong>${naira(s.spend30)}</strong> — about <strong>${Math.round(s.units30)} units</strong>.`;
+  if(s.costPerGridHr && s.gridHrsPerDay30>0){
+    narr+=` NEPA ran roughly <strong>${s.gridHrsPerDay30.toFixed(1)} h/day</strong> in that window, so each real hour of grid power costs you about <strong>${naira(s.costPerGridHr)}</strong>.`;
+  }
+  if(s.rateOk){
+    narr+=` At this pace, a <strong>${CONFIG.CURRENCY}${CONFIG.REF_TOPUP.toLocaleString('en-GB')}</strong> top-up lasts about <strong>${Math.round(s.lastsDays)} days</strong>.`;
+  }
+
+  const recent=s.recent.map(p=>{
+    const dt=parseDate(p.date);
+    const d=dt?dt.toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'Undated';
+    return `<div class="spend-recent-row"><span><strong>${d}</strong></span><span>${naira(p.amount)} · ${Math.round(p.units||p.amount/s.tariff)} units</span></div>`;
+  }).join('');
+
+  return `<div class="card spend-card">${head}
+    <div class="spend-grid">${c1}${c2}${c3}${c4}</div>
+    <div class="spend-narr">${narr}</div>
+    <div class="spend-recent">${recent}</div>
+  </div>`;
+}
+
+function bindSpend(){
+  ensureModal();
+  const pinBtn=document.getElementById('pinBtn');
+  if(pinBtn){
+    pinBtn.onclick=tryUnlock;
+    const inp=document.getElementById('pinInput');
+    if(inp) inp.onkeydown=e=>{ if(e.key==='Enter') tryUnlock(); };
+  }
+  const addBtn=document.getElementById('addBtn');
+  if(addBtn) addBtn.onclick=openModal;
+  const lockBtn=document.getElementById('lockBtn');
+  if(lockBtn) lockBtn.onclick=()=>{ state.pin=null; state.purchases=null; try{sessionStorage.removeItem('np_pin');}catch(e){} render(state.power); };
+}
+
+async function tryUnlock(){
+  const inp=document.getElementById('pinInput');
+  const err=document.getElementById('pinErr');
+  const pin=(inp.value||'').trim();
+  if(!pin) return;
+  if(err) err.textContent='Checking…';
+  const data=await fetchPurchases(pin);
+  if(data&&data.ok){
+    state.pin=pin; state.purchases=data.purchases; state.tariff=data.tariff||CONFIG.TARIFF;
+    try{ sessionStorage.setItem('np_pin',pin); }catch(e){}
+    render(state.power);
+  } else if(data&&data.error==='bad_pin'){
+    if(err) err.textContent='Wrong PIN — try again.'; inp.value=''; inp.focus();
+  } else {
+    if(err) err.textContent='Could not reach the server. Try again.';
+  }
+}
+
+function ensureModal(){
+  if(document.getElementById('npModal')) return;
+  const m=document.createElement('div');
+  m.id='npModal'; m.className='modal-backdrop'; m.style.display='none';
+  m.innerHTML=`
+    <div class="modal">
+      <div class="modal-title">Log a top-up</div>
+      <label class="modal-label" for="mDate">Date</label>
+      <input id="mDate" type="date" class="modal-input">
+      <label class="modal-label" for="mAmount">Amount (₦)</label>
+      <input id="mAmount" type="number" inputmode="numeric" min="0" step="50" class="modal-input" placeholder="e.g. 20000">
+      <div id="mUnits" class="modal-units">≈ — units</div>
+      <div id="mErr" class="modal-err"></div>
+      <div class="modal-btns">
+        <button id="mCancel" class="btn-ghost">Cancel</button>
+        <button id="mSave" class="btn">Save top-up</button>
+      </div>
+    </div>`;
+  document.body.appendChild(m);
+  m.addEventListener('click',e=>{ if(e.target===m) closeModal(); });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape' && m.style.display!=='none') closeModal(); });
+  const amt=m.querySelector('#mAmount');
+  amt.addEventListener('input',()=>{
+    const v=parseFloat(amt.value)||0; const t=state.tariff||CONFIG.TARIFF;
+    document.getElementById('mUnits').textContent = v>0 ? `≈ ${(v/t).toFixed(1)} units  (@ ${CONFIG.CURRENCY}${t}/unit)` : '≈ — units';
+  });
+  m.querySelector('#mCancel').onclick=closeModal;
+  m.querySelector('#mSave').onclick=saveModal;
+}
+
+function openModal(){
+  ensureModal();
+  const m=document.getElementById('npModal');
+  const d=new Date();
+  const iso=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  document.getElementById('mDate').value=iso;
+  document.getElementById('mAmount').value='';
+  document.getElementById('mUnits').textContent='≈ — units';
+  document.getElementById('mErr').textContent='';
+  m.style.display='flex';
+  setTimeout(()=>document.getElementById('mAmount').focus(),50);
+}
+function closeModal(){ const m=document.getElementById('npModal'); if(m) m.style.display='none'; }
+
+async function saveModal(){
+  const date=document.getElementById('mDate').value;
+  const amount=parseFloat(document.getElementById('mAmount').value);
+  const err=document.getElementById('mErr');
+  const save=document.getElementById('mSave');
+  if(!date){ err.textContent='Pick a date.'; return; }
+  if(!amount||amount<=0){ err.textContent='Enter a valid amount.'; return; }
+  save.disabled=true; save.textContent='Saving…'; err.textContent='';
+  const res=await submitPurchase(date,amount);
+  save.disabled=false; save.textContent='Save top-up';
+  if(res.ok){ closeModal(); render(state.power); }
+  else { err.textContent='Could not confirm the save. Check your connection and try again.'; }
+}
+
+let cD,cW;
+function render(s){
+  const{isOn,sinceMins,rows,todayMins,weekMins,monthMins,avgMins,last7,dowAvg,bestDow,hourMins,peakH}=s;
+  document.body.className=isOn?'':'state-off';
+
+  const todayNote=avgMins>0?(todayMins>=avgMins?`<span class="card-note note-green">Above avg</span>`:`<span class="card-note note-red">Below avg</span>`):`<span class="card-note note-dim">Early days</span>`;
+  const avgH=avgMins/60;
+  const avgNote=avgH>=12?`<span class="card-note note-green">Good</span>`:avgH>=6?`<span class="card-note note-blue">Moderate</span>`:avgMins>0?`<span class="card-note note-red">Low</span>`:`<span class="card-note note-dim">Collecting…</span>`;
+
+  const evHTML=[...rows].reverse().slice(0,10).map(r=>{
+    const on=r.event==='ON';
+    const dur=r.duration>0?(on?`Was off for <strong>${fmtMins(r.duration)}</strong>`:`Was on for <strong>${fmtMins(r.duration)}</strong>`):'—';
+    return`<div class="event-row"><div class="event-pip ${on?'pip-on':'pip-off'}"></div><div class="event-label">${on?'Light came on':'Light went off'}</div><div class="event-time">${fmtTime(r.date)}</div><div class="event-dur">${dur}</div></div>`;
+  }).join('');
+
+  const mxH=Math.max(...hourMins,1);
+  const hourHTML=hourMins.map((v,i)=>{
+    const pct=v/mxH, h=Math.max(3,Math.round(pct*58)), op=(0.18+pct*0.82).toFixed(2);
+    return`<div class="hour-col"><div class="hour-fill" style="height:${h}px;opacity:${op}"></div><div class="hour-tick">${i%6===0?fmt12(i):''}</div></div>`;
+  }).join('');
+
+  const peak=hourMins.some(v=>v>0)?`Usually peaks <strong>${fmt12(peakH)}–${fmt12(peakH+1)}</strong>`:`Check back soon`;
+
+  document.getElementById('app').innerHTML=`
+    <header>
+      <div class="logo">${CONFIG.BRAND}</div>
+      <div class="header-meta">${CONFIG.LOCATION}<br><span id="upd">Updating…</span></div>
+    </header>
+    <div class="hero">
+      <div class="status-tag"><div class="live-dot ${isOn?'on':''}"></div>${isOn?'Live · NEPA On':'Live · No Power'}</div>
+      <div class="hero-display">${isOn?'Light is':'No light'} <span class="ital">${isOn?'on.':'right now.'}</span></div>
+      <div class="hero-sub">${isOn?'Power on for':'No power for'} ${fmtMins(sinceMins)}</div>
+    </div>
+    <div class="stats-grid">
+      <div class="card"><div class="card-label">Today</div><div class="card-value">${Math.floor(todayMins/60)}<span class="unit">h ${Math.round(todayMins%60)}m</span></div>${todayNote}</div>
+      <div class="card"><div class="card-label">This Week</div><div class="card-value">${Math.floor(weekMins/60)}<span class="unit">h</span></div><span class="card-note note-dim">7-day total</span></div>
+      <div class="card"><div class="card-label">This Month</div><div class="card-value">${Math.floor(monthMins/60)}<span class="unit">h</span></div><span class="card-note note-dim">Month total</span></div>
+      <div class="card"><div class="card-label">Daily Average</div><div class="card-value">${Math.floor(avgMins/60)}<span class="unit">h ${Math.round(avgMins%60)}m</span></div>${avgNote}</div>
+    </div>
+    <div class="charts-row">
+      <div class="card chart-card"><div class="card-label">Last 7 Days — Hours of Power</div><canvas id="cD" height="160"></canvas></div>
+      <div class="card chart-card"><div class="card-label">Average by Day of Week</div><canvas id="cW" height="160"></canvas></div>
+    </div>
+    <div class="card hour-card">
+      <div class="hour-header"><div class="card-label" style="margin-bottom:0">Power by Hour of Day</div><div class="hour-insight">${peak}</div></div>
+      <div class="hour-track">${hourHTML}</div>
+    </div>
+    ${spendHTML()}
+    <div class="card events-card">
+      <div class="events-header"><div class="card-label" style="margin-bottom:0">Recent Events</div><div class="events-count">${rows.length} total logged</div></div>
+      ${evHTML||'<div style="color:var(--text-2);font-size:0.85rem;padding:16px 0">No events yet.</div>'}
+    </div>
+    <footer>Auto-refreshes every 5 min · <span id="cd">5:00</span> until next update</footer>
+  `;
+
+  document.getElementById('upd').textContent='Updated '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  bindSpend();
+
+  const bc=isOn?'#384E86':'#8EDDF9';
+  const bd=isOn?'rgba(56,78,134,0.22)':'rgba(142,221,249,0.22)';
+  const tc=isOn?'#8A7B63':'rgba(249,243,231,0.5)';
+  const gc=isOn?'rgba(0,0,0,0.06)':'rgba(255,255,255,0.08)';
+  Chart.defaults.color=tc; Chart.defaults.font.family="'Syne',sans-serif"; Chart.defaults.font.size=11;
+  if(cD)cD.destroy(); if(cW)cW.destroy();
+
+  cD=new Chart(document.getElementById('cD'),{type:'bar',data:{labels:last7.map(d=>d.label),datasets:[{data:last7.map(d=>+(d.mins/60).toFixed(1)),backgroundColor:last7.map((_,i)=>i===6?bc:bd),borderRadius:7,borderSkipped:false}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+c.raw+'h'}}},scales:{x:{grid:{display:false},border:{display:false}},y:{grid:{color:gc},border:{display:false},ticks:{callback:v=>v+'h'},min:0}}}});
+  cW=new Chart(document.getElementById('cW'),{type:'bar',data:{labels:DAYS,datasets:[{data:dowAvg.map(v=>+(v/60).toFixed(1)),backgroundColor:dowAvg.map((_,i)=>i===bestDow?bc:bd),borderRadius:6,borderSkipped:false}]},options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+c.raw+'h avg'}}},scales:{x:{grid:{color:gc},border:{display:false},ticks:{callback:v=>v+'h'}},y:{grid:{display:false},border:{display:false}}}}});
+
+  let secs=300;
+  const el=document.getElementById('cd');
+  const t=setInterval(()=>{secs--;if(secs<0){clearInterval(t);return;}if(el)el.textContent=`${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}`;},1000);
+}
+
+async function load(){
+  try{
+    const r=await fetch(CSV+'&t='+Date.now());
+    const txt=await r.text();
+    state.power=compute(parseCSV(txt));
+    if(state.pin){
+      const pdata=await fetchPurchases(state.pin);
+      if(pdata&&pdata.ok){ state.purchases=pdata.purchases; state.tariff=pdata.tariff||state.tariff; }
+      else if(pdata&&pdata.error==='bad_pin'){ state.pin=null; try{sessionStorage.removeItem('np_pin');}catch(e){} }
+    }
+    render(state.power);
+  }
+  catch(e){document.getElementById('app').innerHTML='<div class="loading"><div>Couldn\'t reach the data. Will try again in 5 minutes.</div></div>';console.error(e);}
+  setTimeout(load,5*60*1000);
+}
+load();
+</script>
+</body>
+</html>
